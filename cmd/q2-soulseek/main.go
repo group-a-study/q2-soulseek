@@ -9,7 +9,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"log"
 	"net"
 	"os"
 	"os/signal"
@@ -27,7 +26,7 @@ import (
 	"github.com/group-a-study/q2-soulseek/internal/slsk"
 )
 
-const version = "q2-v1.3"
+const version = "q2-v1.4"
 
 // settings is .soulseek/config.json: the client's configuration, the phone's key and PIN, and when
 // to stop by itself.
@@ -83,18 +82,16 @@ func main() {
 	debug.SetGCPercent(50)
 	debug.SetMemoryLimit(48 << 20)
 	q2.Card = o.card
-	q2.SetupLog("q2-soulseek")
 	a, err := start(o)
-	if err != nil {
-		log.Fatal(err)
+	if err != nil { // no port for the page: the launcher starts it again later
+		os.Exit(1)
 	}
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	go func() { <-sig; a.shutdown() }()
 	go func() { // a stop always stops, even if the tidy one hangs
 		<-a.quit
-		time.Sleep(10 * time.Second)
-		log.Printf("stopping took over 10 s: exiting")
+		time.Sleep(10 * time.Second) // stopping took over 10 s: exiting
 		os.Exit(0)
 	}()
 	a.run()
@@ -113,14 +110,9 @@ func start(o options) (*app, error) {
 		return nil, fmt.Errorf("no port for the web page from %d", o.httpPort)
 	}
 	a.client.Start()
-	log.Printf("%s starting", version)
 	a.port, a.web = port, l
 	go serveWeb(a, l)
-	go func() {
-		if err := q2spot.Serve(o.browse, a.device, a.quit); err != nil {
-			log.Printf("browse socket: %v", err)
-		}
-	}()
+	go func() { _ = q2spot.Serve(o.browse, a.device, a.quit) }() // without it, no browsing from the Q2
 	if c, err := q2.Control(o.control, func(cmd []byte) {
 		if len(cmd) > 0 && cmd[0] == 'q' {
 			a.shutdown()
@@ -147,12 +139,10 @@ func (a *app) run() {
 			a.state.Remove()
 			os.Remove(a.opts.browse)
 			os.Remove(a.opts.control)
-			log.Printf("stopped")
 			return
 		case <-t.C:
 			a.writeState()
-			if a.idle() {
-				log.Printf("idle: stopping")
+			if a.idle() { // idle: stopping
 				a.shutdown()
 			}
 		}

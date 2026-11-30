@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -662,7 +661,6 @@ func (c *Client) finish(d *Transfer, part string) {
 		d.State, d.Err = Failed, "Couldn't save the file: "+err.Error()
 	} else {
 		d.State, d.Local, d.Done, d.Err, d.Bytes = Finished, dest, time.Now(), "", d.Size
-		log.Printf("downloaded %s", Text(d.File))
 	}
 	c.trimDownloads()
 	c.dirty = true
@@ -912,7 +910,6 @@ func (c *Client) upload(u *Transfer) {
 	c.mu.Lock()
 	u.State, u.Done, u.Err = Finished, time.Now(), ""
 	c.mu.Unlock()
-	log.Printf("uploaded %s to %s", Text(file), Text(user))
 }
 
 // bucket paces uploads to the configured rate, shared by every upload.

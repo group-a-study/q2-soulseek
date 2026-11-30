@@ -5,8 +5,6 @@ package q2spot
 
 import (
 	"errors"
-	"fmt"
-	"log"
 	"net"
 	"os"
 	"strings"
@@ -214,8 +212,7 @@ func Serve(path string, h Handler, stop <-chan struct{}) error {
 			}
 		}
 		l.Close()
-		<-done
-		log.Printf("q2spot: %s gone; listening again", path)
+		<-done // gone: listening again
 		for {
 			if l, id, err = listen(path); err == nil {
 				break
@@ -259,7 +256,6 @@ func acceptAll(l net.Listener, h Handler) {
 		}
 		if since.IsZero() {
 			since = time.Now()
-			log.Printf("q2spot: accept: %v%s", err, openFiles())
 		} else if time.Since(since) > 10*time.Second {
 			return
 		}
@@ -269,13 +265,6 @@ func acceptAll(l net.Listener, h Handler) {
 }
 
 // openFiles says how many files the process has open, when it can tell.
-func openFiles() string {
-	if fds, err := os.ReadDir("/proc/self/fd"); err == nil {
-		return fmt.Sprintf(" (%d files open)", len(fds))
-	}
-	return ""
-}
-
 func answer(c net.Conn, h Handler) {
 	defer c.Close()
 	c.SetDeadline(time.Now().Add(Timeout))

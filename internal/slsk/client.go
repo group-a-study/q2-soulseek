@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"log"
 	"math/rand"
 	"net"
 	"os"
@@ -386,8 +385,7 @@ func (c *Client) listen(port int) {
 		c.mu.Unlock()
 		go c.acceptLoop(l)
 		return
-	}
-	log.Printf("no port to listen on from %d", port)
+	} // no port to listen on: others' searches can't reach it, its own still work
 }
 
 // acceptLoop takes other users' connections until l closes. A failed accept (too many open files,
@@ -404,9 +402,6 @@ func (c *Client) acceptLoop(l net.Listener) {
 		}
 		if errors.Is(err, net.ErrClosed) {
 			return
-		}
-		if wait == 5*time.Millisecond {
-			log.Printf("peer accept: %v", err)
 		}
 		time.Sleep(wait)
 		wait = min(2*wait, time.Second)
@@ -487,7 +482,6 @@ func (c *Client) login(cfg Config) {
 		c.state, c.err = StateRefused, refusal(reason, detail)
 		c.notify()
 		c.mu.Unlock()
-		log.Printf("login refused: %s %s", reason, detail)
 		return
 	}
 	r.str() // greeting
@@ -502,7 +496,6 @@ func (c *Client) login(cfg Config) {
 	port := c.port
 	c.notify()
 	c.mu.Unlock()
-	log.Printf("logged in as %s", cfg.Username)
 	s.write(coded(sSetWaitPort).u32(uint32(port)).frame())
 	s.write(coded(sSetStatus).u32(2).frame())
 	c.reportShares()
@@ -588,10 +581,10 @@ func (c *Client) serverMessage(code uint32, r *reader) {
 	case sMessageUser:
 		id := r.u32()
 		r.u32()
-		user, text := r.str(), r.str()
+		r.str() // its sender
+		r.str() // its text
 		if r.err == nil {
-			c.serverSend(coded(sMessageAcked).u32(id))
-			log.Printf("message from %s: %q", Text(user), Text(text))
+			c.serverSend(coded(sMessageAcked).u32(id)) // read, as Soulseek asks; not shown
 		}
 	case sFileSearch: // a user or room search sent to us directly
 		user, token, query := r.str(), r.u32(), r.str()
@@ -686,7 +679,6 @@ func (c *Client) Rescan() {
 		c.shares, c.scanning = shares, false
 		c.notify()
 		c.mu.Unlock()
-		log.Printf("sharing %d files in %d folders", shares.Files(), shares.Dirs())
 		c.reportShares()
 		c.updateSharing()
 	}()

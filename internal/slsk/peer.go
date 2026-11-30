@@ -4,7 +4,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"log"
 	"net"
 	"sync"
 	"time"
@@ -422,10 +421,6 @@ func (c *Client) peerMessage(p *conn, code uint32, r *reader) {
 		file, reason := r.str(), r.str()
 		if r.err == nil {
 			c.uploadDenied(user, file, reason)
-		}
-	default:
-		if code > 1000 {
-			log.Printf("peer %s: unknown message %d", Text(user), code)
 		}
 	}
 }

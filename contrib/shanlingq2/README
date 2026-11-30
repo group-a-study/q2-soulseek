@@ -52,8 +52,8 @@ Home's Rockbox row, an Apps update or remove, and USB storage (after which it st
 stop always stops: q2-soulseek exits 10 s after it begins one however far its tidy one got, and the
 loop kills an app still there 15 s after its TERM.
 Downloads are written to the card in 512 KB chunks, each file opened and closed around its write,
-and shared files are read the same way, so the card is almost never busy. Its log is
-/tmp/q2-soulseek.log.
+and shared files are read the same way, so the card is almost never busy. It writes no log (v1.4
+on).
 
   battery
       the level is the CW2015 fuel gauge's (/sys/devices/i2c-0/0-0062/cw2015_capacity), which

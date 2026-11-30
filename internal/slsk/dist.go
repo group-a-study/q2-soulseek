@@ -1,7 +1,6 @@
 package slsk
 
 import (
-	"log"
 	"net"
 	"time"
 
@@ -106,7 +105,6 @@ func (c *Client) serveParent(p *conn) bool {
 					return false
 				}
 				adopted = true
-				log.Printf("distributed parent %s (level %d, root %s)", Text(p.user), level, Text(root))
 				c.serverSend(coded(sHaveNoParent).boolean(false))
 				c.serverSend(coded(sBranchRoot).str(root))
 				c.serverSend(coded(sBranchLevel).u32(level + 1))
@@ -208,7 +206,6 @@ func (c *Client) updateSharing() {
 		parent.close()
 	}
 	if changed {
-		log.Printf("sharing %v (power %+v)", active, p)
 		c.distributedAnnounce()
 	}
 }
